@@ -7,12 +7,12 @@ module.exports = async (req, res) => {
   }
 
   const r = await fetch(
-    process.env.SUPABASE_URL +
+    process.env.REUNION_SUPABASE_URL +
       '/rest/v1/responses?select=name,batch,phone&order=name.asc&limit=10000',
     {
       headers: {
-        apikey: process.env.SUPABASE_SERVICE_KEY,
-        Authorization: 'Bearer ' + process.env.SUPABASE_SERVICE_KEY
+        apikey: process.env.REUNION_SUPABASE_KEY,
+        Authorization: 'Bearer ' + process.env.REUNION_SUPABASE_KEY
       }
     }
   );
