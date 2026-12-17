@@ -18,11 +18,11 @@ module.exports = async (req, res) => {
     if (phone.length !== 10) return res.status(400).json({ error: 'bad_phone' });
   }
 
-  const r = await fetch(process.env.SUPABASE_URL + '/rest/v1/responses', {
+  const r = await fetch(process.env.REUNION_SUPABASE_URL + '/rest/v1/responses', {
     method: 'POST',
     headers: {
-      apikey: process.env.SUPABASE_SERVICE_KEY,
-      Authorization: 'Bearer ' + process.env.SUPABASE_SERVICE_KEY,
+      apikey: process.env.REUNION_SUPABASE_KEY,
+      Authorization: 'Bearer ' + process.env.REUNION_SUPABASE_KEY,
       'Content-Type': 'application/json',
       Prefer: 'return=minimal'
     },
