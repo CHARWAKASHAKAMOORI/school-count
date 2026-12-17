@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School Reunion</title>
+<style>
+  :root { --bg:#faf8f4; --ink:#222; --mute:#777; --line:#999; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1b1a18; --ink:#eee; --mute:#9a968e; --line:#666; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: Georgia, serif; }
+  main { max-width:380px; margin:0 auto; padding:80px 24px; }
+  h1 { font-weight:normal; font-size:34px; margin:0 0 8px; }
+  .sub { color:var(--mute); margin:0 0 52px; font-family: Arial, sans-serif; font-size:15px; }
+  label { display:block; font-family: Arial, sans-serif; font-size:13px; color:var(--mute); margin-bottom:6px; }
+  input, select { width:100%; border:0; border-bottom:1px solid var(--line); background:transparent; color:var(--ink); padding:10px 0; font-size:17px; margin-bottom:34px; outline:none; font-family: Georgia, serif; border-radius:0; }
+  input:focus, select:focus { border-bottom-color:var(--ink); }
+  option { color:#222; }
+  .hint { color:var(--mute); font-family: Arial, sans-serif; font-size:12.5px; margin:-26px 0 34px; }
+  button { background:var(--ink); color:var(--bg); border:0; padding:14px 34px; font-size:16px; border-radius:4px; cursor:pointer; font-family: Arial, sans-serif; }
+  button:disabled { opacity:.5; }
+  #msg { margin-top:28px; font-family: Arial, sans-serif; font-size:15px; line-height:1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>School Reunion</h1>
+  <p class="sub">Fill this once so we know you are in the group.</p>
+
+  <form id="f">
+    <label for="name">Full name</label>
+    <input id="name" required maxlength="80" autocomplete="name">
+
+    <label for="batch">Batch</label>
+    <select id="batch" required>
+      <option value="">Select your batch</option>
+      <option>2022-23</option>
+      <option>2023-24</option>
+      <option>2024-25</option>
+      <option>2025-26</option>
+    </select>
+
+    <label for="phone">Personal phone number (optional)</label>
+    <input id="phone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel">
+    <div class="hint">If you have your own phone number, please write it here.</div>
+
+    <button id="btn" type="submit">Submit</button>
+  </form>
+  <div id="msg"></div>
+</main>
+
+<script>
+  var KEY = 'reunion_done';
+  var form = document.getElementById('f');
+  var msg = document.getElementById('msg');
+  var btn = document.getElementById('btn');
+
+  function lockForm(text) {
+    form.style.display = 'none';
+    msg.textContent = text;
+  }
+
+  try {
+    if (localStorage.getItem(KEY)) lockForm('You have already filled this form. Thank you.');
+  } catch (e) {}
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    btn.disabled = true;
+    msg.textContent = 'Sending...';
+    try {
+      var res = await fetch('/api/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('name').value,
+          batch: document.getElementById('batch').value,
+          phone: document.getElementById('phone').value
+        })
+      });
+      if (res.ok) {
+        try { localStorage.setItem(KEY, '1'); } catch (e) {}
+        lockForm('Thank you. You are counted.');
+        return;
+      }
+      var d = await res.json().catch(function () { return {}; });
+      if (res.status === 409) {
+        msg.textContent = 'This name or phone number is already registered. Each person can fill only once.';
+      } else if (d.error === 'bad_phone') {
+        msg.textContent = 'Please enter a 10 digit phone number, or leave it empty.';
+      } else {
+        msg.textContent = 'Something went wrong. Please try again.';
+      }
+    } catch (err) {
+      msg.textContent = 'No internet. Please try again.';
+    }
+    btn.disabled = false;
+  });
+</script>
+</body>
+</html>

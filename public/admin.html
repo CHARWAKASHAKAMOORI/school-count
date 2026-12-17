@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin</title>
+<style>
+  :root { --bg:#faf8f4; --ink:#222; --mute:#777; --line:#ddd; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1b1a18; --ink:#eee; --mute:#9a968e; --line:#3a3834; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: Georgia, serif; }
+  main { max-width:560px; margin:0 auto; padding:60px 24px; }
+  h1 { font-weight:normal; font-size:30px; margin:0 0 32px; }
+  input { border:0; border-bottom:1px solid var(--mute); background:transparent; color:var(--ink); padding:10px 0; font-size:17px; margin-right:16px; outline:none; border-radius:0; }
+  .btn { background:var(--ink); color:var(--bg); border:0; padding:12px 26px; font-size:15px; border-radius:4px; cursor:pointer; font-family: Arial, sans-serif; }
+  .total { font-size:46px; margin:0; }
+  .label { color:var(--mute); font-family: Arial, sans-serif; font-size:14px; margin:4px 0 32px; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:36px; }
+  .tab { background:transparent; color:var(--ink); border:1px solid var(--mute); padding:14px 10px; border-radius:4px; cursor:pointer; font-family: Arial, sans-serif; font-size:15px; text-align:left; }
+  .tab small { display:block; color:var(--mute); margin-top:4px; font-size:12.5px; }
+  .tab.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .tab.on small { color:var(--bg); opacity:.75; }
+  h2 { font-weight:normal; font-size:22px; margin:0 0 14px; }
+  table { width:100%; border-collapse:collapse; font-family: Arial, sans-serif; }
+  th, td { text-align:left; padding:12px 0; border-bottom:1px solid var(--line); }
+  th { color:var(--mute); font-weight:normal; font-size:13px; }
+  .empty { color:var(--mute); font-family: Arial, sans-serif; }
+  #err { color:#b33; font-family: Arial, sans-serif; margin-top:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Reunion headcount</h1>
+
+  <div id="login">
+    <input id="pw" type="password" placeholder="Admin password">
+    <button class="btn" onclick="load()">Open</button>
+    <div id="err"></div>
+  </div>
+
+  <div id="out" style="display:none">
+    <p class="total" id="total">0</p>
+    <p class="label">people filled the form</p>
+    <div class="tabs" id="tabs"></div>
+    <h2 id="title"></h2>
+    <table>
+      <thead><tr><th>Name</th><th>Phone number</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty" id="none" style="display:none">Nobody yet.</p>
+  </div>
+</main>
+
+<script>
+  var DATA = null;
+  var CURRENT = null;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+
+  async function load() {
+    var pw = document.getElementById('pw').value;
+    var r = await fetch('/api/list', { headers: { 'x-admin-password': pw } });
+    if (!r.ok) { document.getElementById('err').textContent = 'Wrong password.'; return; }
+    DATA = await r.json();
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('out').style.display = 'block';
+    document.getElementById('total').textContent = DATA.total;
+    CURRENT = CURRENT || DATA.batches[0];
+    draw();
+  }
+
+  function draw() {
+    var tabs = document.getElementById('tabs');
+    tabs.innerHTML = '';
+    DATA.batches.forEach(function (b) {
+      var n = DATA.byBatch[b].length;
+      var el = document.createElement('button');
+      el.className = 'tab' + (b === CURRENT ? ' on' : '');
+      el.innerHTML = esc(b) + '<small>' + n + ' registered</small>';
+      el.onclick = function () { CURRENT = b; draw(); };
+      tabs.appendChild(el);
+    });
+
+    var list = DATA.byBatch[CURRENT];
+    document.getElementById('title').textContent = CURRENT + '  ·  ' + list.length;
+    var tb = document.getElementById('rows');
+    tb.innerHTML = list.map(function (x) {
+      return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.phone || '-') + '</td></tr>';
+    }).join('');
+    document.getElementById('none').style.display = list.length ? 'none' : 'block';
+  }
+</script>
+</body>
+</html>
